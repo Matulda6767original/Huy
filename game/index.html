@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Пьяная Богиня — Neon Bar</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #05040a;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  #scene {
+    position: relative;
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between;
+    background:
+      radial-gradient(ellipse 90% 55% at 50% -5%, rgba(255,70,110,0.42), transparent 62%),
+      radial-gradient(ellipse 65% 45% at 12% 22%, rgba(150,40,220,0.34), transparent 58%),
+      radial-gradient(ellipse 65% 45% at 88% 28%, rgba(255,90,130,0.26), transparent 58%),
+      radial-gradient(ellipse 110% 65% at 50% 112%, rgba(255,60,90,0.20), transparent 62%),
+      linear-gradient(180deg, #1c0a1a 0%, #0d0612 50%, #040208 100%);
+    padding: 10px 12px 12px;
+    overflow: hidden;
+  }
+
+  .smoke {
+    position: absolute; inset: -20%;
+    background:
+      radial-gradient(circle at 28% 62%, rgba(255,60,100,0.20), transparent 38%),
+      radial-gradient(circle at 72% 38%, rgba(190,60,255,0.20), transparent 42%),
+      radial-gradient(circle at 50% 80%, rgba(255,120,80,0.12), transparent 45%);
+    filter: blur(40px);
+    animation: smokeMove 16s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes smokeMove {
+    0% { transform: translate(-14px, 0) scale(1) rotate(0deg); }
+    100% { transform: translate(14px, -16px) scale(1.08) rotate(2deg); }
+  }
+
+  #scene::after {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.88) 100%),
+      linear-gradient(180deg, rgba(0,0,0,0.35), transparent 20%, transparent 80%, rgba(0,0,0,0.5));
+    pointer-events: none;
+    z-index: 6;
+  }
+
+  canvas#dust {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .top {
+    width: 100%; max-width: 460px;
+    z-index: 7;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .bars {
+    display: flex; gap: 10px;
+    align-items: center;
+  }
+  .bar-wrap {
+    flex: 1;
+    position: relative;
+  }
+  .bar-label {
+    font-size: 10px;
+    letter-spacing: 1.6px;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 4px;
+    display: flex; justify-content: space-between;
+    text-transform: uppercase;
+    text-shadow: 0 0 8px rgba(255,90,130,0.4);
+  }
+  .bar-label b { color: #ffb08a; }
+  .bar {
+    position: relative;
+    width: 100%; height: 17px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #221624, #120c16);
+    border: 1px solid rgba(255,120,150,0.35);
+    overflow: hidden;
+    box-shadow:
+      inset 0 2px 9px rgba(0,0,0,0.8),
+      0 0 18px rgba(255,70,110,0.10);
+  }
+  .bar-fill {
+    position: absolute; top: 0; bottom: 0; left: 0;
+    width: 0%;
+    border-radius: 10px;
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .bar-fill.you {
+    background: linear-gradient(90deg, rgba(255,70,90,1), rgba(255,170,90,1));
+    box-shadow: 0 0 18px rgba(255,100,80,0.95), inset 0 0 10px rgba(255,255,255,0.25);
+  }
+  .bar-fill.her {
+    background: linear-gradient(90deg, rgba(255,60,170,1), rgba(190,60,255,1));
+    box-shadow: 0 0 18px rgba(255,80,200,0.95), inset 0 0 10px rgba(255,255,255,0.25);
+  }
+  .bar::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,0.22), transparent 55%);
+    pointer-events: none;
+  }
+  .bar-fill::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.14) 0 2px, transparent 2px 12px);
+    mix-blend-mode: overlay;
+    opacity: 0.6;
+  }
+
+  .round-info {
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 1.6px;
+    color: rgba(255,255,255,0.5);
+  }
+  .round-info b { color: #ffb08a; }
+
+  .stage {
+    position: relative;
+    flex: 1;
+    width: 100%; max-width: 460px;
+    display: flex; align-items: flex-end; justify-content: center;
+    z-index: 4;
+    min-height: 90px;
+  }
+  .girl-wrap {
+    position: relative;
+    width: 210px;
+    transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1), filter 0.45s ease;
+    filter: drop-shadow(0 12px 34px rgba(255,60,100,0.42));
+  }
+  .girl-wrap.tilt { transform: rotate(17deg) translateY(10px); filter: brightness(0.68) blur(0.5px); }
+  .girl-wrap.win { transform: translateY(-8px) scale(1.05); filter: drop-shadow(0 0 46px rgba(255,130,160,0.8)); }
+
+  .halo {
+    position: absolute; left: 50%; bottom: 16px;
+    width: 280px; height: 280px;
+    transform: translateX(-50%);
+    background: radial-gradient(circle, rgba(255,90,120,0.36), rgba(200,40,255,0.18) 40%, transparent 70%);
+    pointer-events: none;
+    animation: haloPulse 4.5s ease-in-out infinite alternate;
+    filter: blur(6px);
+  }
+  @keyframes haloPulse {
+    0% { opacity: 0.55; transform: translateX(-50%) scale(0.94); }
+    100% { opacity: 1; transform: translateX(-50%) scale(1.08); }
+  }
+
+  .counter {
+    position: relative;
+    width: 100%; max-width: 460px;
+    height: 28px;
+    z-index: 5;
+    border-radius: 10px 10px 0 0;
+    background:
+      linear-gradient(180deg, rgba(255,180,180,0.28), transparent 45%),
+      linear-gradient(180deg, #3d1a24 0%, #241014 60%, #140808 100%);
+    box-shadow:
+      0 -8px 28px rgba(255,60,100,0.28),
+      inset 0 2px 3px rgba(255,200,180,0.28),
+      inset 0 -4px 8px rgba(0,0,0,0.7);
+    border-top: 1px solid rgba(255,150,150,0.4);
+    overflow: hidden;
+  }
+  .counter::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0 30px, rgba(0,0,0,0.22) 30px 32px);
+    opacity: 0.7;
+  }
+  .counter::after {
+    content: '';
+    position: absolute; left: 0; right: 0; top: 0; height: 45%;
+    background: linear-gradient(180deg, rgba(255,220,200,0.18), transparent);
+  }
+
+  .shots {
+    width: 100%; max-width: 460px;
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    z-index: 8;
+    padding: 8px 0 4px;
+  }
+  .shot {
+    position: relative;
+    width: 90px;
+    cursor: pointer;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.28s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .shot:hover { transform: translateY(-8px) scale(1.04); }
+  .shot:active { transform: scale(0.94); }
+  .shot svg {
+    width: 78px;
+    height: 118px;
+    display: block;
+    filter: drop-shadow(0 10px 16px rgba(0,0,0,0.7)) drop-shadow(0 0 10px rgba(255,80,130,0.25));
+  }
+  .shot.disabled { pointer-events: none; opacity: 0.45; filter: grayscale(0.4); }
+  .shot.chosen { animation: chosen 0.55s ease; }
+  @keyframes chosen {
+    0% { transform: translateY(0) rotate(0); }
+    30% { transform: translateY(-12px) rotate(-5deg); }
+    60% { transform: translateY(-5px) rotate(5deg); }
+    100% { transform: translateY(0) rotate(0); }
+  }
+  .shot.dead { animation: dead 0.75s ease forwards; }
+  @keyframes dead {
+    0% { transform: translateY(0) rotate(0); opacity: 1; }
+    40% { transform: translateY(-16px) rotate(-9deg); opacity: 1; }
+    100% { transform: translateY(34px) rotate(28deg); opacity: 0; }
+  }
+  .shot.safe { animation: safe 0.75s ease; }
+  @keyframes safe {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.14); filter: drop-shadow(0 0 28px rgba(130,255,180,0.9)); }
+    100% { transform: scale(1); }
+  }
+  .shot-label {
+    margin-top: 5px;
+    font-size: 10px;
+    letter-spacing: 1.6px;
+    color: rgba(255,255,255,0.55);
+    text-transform: uppercase;
+    text-shadow: 0 0 8px rgba(255,90,130,0.35);
+  }
+
+  .drink-clone {
+    position: fixed;
+    z-index: 30;
+    pointer-events: none;
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s;
+    transform-origin: 50% 90%;
+    filter: drop-shadow(0 0 18px rgba(255,100,150,0.5));
+  }
+
+  .msg {
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.75);
+    font-size: 27px; font-weight: 900;
+    color: #fff;
+    text-shadow:
+      0 0 24px rgba(255,60,90,1),
+      0 0 50px rgba(255,60,90,0.6),
+      0 2px 0 rgba(0,0,0,0.5);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 9;
+    transition: opacity 0.2s, transform 0.2s;
+    white-space: nowrap;
+    letter-spacing: 1.5px;
+  }
+  .msg.show { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+
+  .shake { animation: shake 0.38s; }
+  @keyframes shake {
+    0%, 100% { transform: translate(0,0); }
+    20% { transform: translate(-9px, 4px); }
+    40% { transform: translate(9px, -4px); }
+    60% { transform: translate(-6px, 2px); }
+    80% { transform: translate(6px, -2px); }
+  }
+
+  .cards {
+    width: 100%; max-width: 460px;
+    display: flex; gap: 8px;
+    justify-content: center;
+    z-index: 8;
+    padding: 5px 0 0;
+  }
+  .card-btn {
+    flex: 1;
+    max-width: 125px;
+    padding: 9px 6px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,160,190,0.55);
+    background:
+      linear-gradient(180deg, rgba(255,150,190,0.18), transparent 50%),
+      linear-gradient(180deg, #3d1a2c, #1a0c16);
+    color: #ffb8c8;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow:
+      0 0 16px rgba(255,90,140,0.28),
+      inset 0 1px 0 rgba(255,255,255,0.16),
+      inset 0 -3px 8px rgba(0,0,0,0.5);
+    transition: transform 0.1s, box-shadow 0.2s;
+    text-align: center;
+    line-height: 1.35;
+  }
+  .card-btn:active { transform: scale(0.95); }
+  .card-btn:disabled {
+    opacity: 0.32;
+    cursor: default;
+    box-shadow: none;
+    filter: grayscale(0.5);
+  }
+
+  .overlay {
+    position: absolute; inset: 0;
+    background: rgba(5,2,8,0.94);
+    backdrop-filter: blur(8px);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 18px;
+    z-index: 20;
+    text-align: center;
+    padding: 24px;
+  }
+  .overlay h1 {
+    color: #ff8aa0;
+    font-size: 26px; margin: 0;
+    letter-spacing: 3px;
+    text-shadow: 0 0 26px rgba(255,90,120,0.8);
+  }
+  .overlay p {
+    color: rgba(255,255,255,0.68);
+    font-size: 13px;
+    max-width: 320px;
+    margin: 0;
+    line-height: 1.55;
+  }
+  .start-btn {
+    padding: 15px 38px;
+    border-radius: 34px;
+    border: 1px solid rgba(255,160,190,0.75);
+    background:
+      linear-gradient(180deg, rgba(255,150,190,0.22), transparent 50%),
+      linear-gradient(180deg, #4a1a2c, #220c16);
+    color: #ffa0b8;
+    font-size: 16px; font-weight: 800; letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow:
+      0 0 32px rgba(255,90,130,0.5),
+      inset 0 1px 0 rgba(255,255,255,0.18),
+      inset 0 -4px 10px rgba(0,0,0,0.5);
+  }
+  .hidden { display: none !important; }
+
+  /* Веки */
+  #eyelidTop, #eyelidBottom {
+    position: fixed; left: 0; right: 0;
+    height: 0%;
+    background: #000;
+    z-index: 60;
+    pointer-events: none;
+    transition: height 0.25s cubic-bezier(0.6, 0, 0.4, 1);
+  }
+  #eyelidTop { top: 0; }
+  #eyelidBottom { bottom: 0; }
+  #eyelidTop.closed, #eyelidBottom.closed { height: 50%; }
+
+  /* Сцена: лежишь на полу */
+  #floorScene {
+    position: fixed; inset: 0;
+    z-index: 55;
+    display: none;
+    background:
+      radial-gradient(ellipse 90% 60% at 50% 15%, rgba(90,20,50,0.85), transparent 70%),
+      linear-gradient(180deg, #0c0408 0%, #1e0a12 55%, #070206 100%);
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    overflow: hidden;
+  }
+  #floorScene.show { display: flex; }
+
+  /* Сцена: идёшь к двери */
+  #hallScene {
+    position: fixed; inset: 0;
+    z-index: 55;
+    display: none;
+    background:
+      radial-gradient(ellipse 80% 70% at 50% 45%, rgba(70,16,50,0.8), transparent 70%),
+      linear-gradient(180deg, #08030a 0%, #160810 50%, #040104 100%);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    perspective: 600px;
+  }
+  #hallScene.show { display: flex; }
+
+  .hall-floor {
+    position: absolute; left: -30%; right: -30%; bottom: -10%;
+    height: 70%;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,120,160,0.08) 0 2px, transparent 2px 80px),
+      linear-gradient(180deg, #1a0812, #060206);
+    transform: perspective(400px) rotateX(65deg);
+    transform-origin: bottom center;
+    box-shadow: inset 0 40px 60px rgba(0,0,0,0.8);
+  }
+  .hall-door {
+    position: relative;
+    width: 170px; height: 260px;
+    border-radius: 12px 12px 0 0;
+    background:
+      linear-gradient(180deg, rgba(255,160,190,0.12), transparent 40%),
+      linear-gradient(180deg, #2a1020, #10050c);
+    border: 3px solid rgba(255,150,190,0.45);
+    box-shadow:
+      0 0 40px rgba(255,90,140,0.5),
+      inset 0 0 30px rgba(255,90,140,0.2);
+    transform-origin: left center;
+    transition: transform 1.2s cubic-bezier(0.6, 0, 0.4, 1);
+    z-index: 2;
+  }
+  .hall-door.open {
+    transform: rotateY(-105deg);
+  }
+  .hall-door::before {
+    content: '';
+    position: absolute; inset: 14px;
+    border: 2px solid rgba(255,150,190,0.25);
+    border-radius: 8px;
+  }
+  .hall-door .knob {
+    position: absolute; right: 14px; top: 50%;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffd27a, #8a5a1a);
+    box-shadow: 0 0 10px rgba(255,200,120,0.8);
+  }
+
+  .footsteps {
+    position: absolute;
+    bottom: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    letter-spacing: 6px;
+    color: rgba(255,180,210,0.5);
+    z-index: 3;
+    animation: stepsFade 2.2s ease forwards;
+  }
+  @keyframes stepsFade {
+    0% { opacity: 0; transform: translate(-50%, 20px); }
+    30% { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, -10px); }
+  }
+
+  .door-light {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 0; height: 0;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(255,180,220,0.75), rgba(255,80,160,0.25) 40%, transparent 70%);
+    border-radius: 50%;
+    filter: blur(10px);
+    z-index: 1;
+    transition: all 1s ease;
+  }
+  .door-light.on {
+    width: 420px; height: 420px;
+  }
+
+  /* Сцена: демонесса на кровати */
+  #bedScene {
+    position: fixed; inset: 0;
+    z-index: 56;
+    display: none;
+    background:
+      radial-gradient(ellipse 90% 70% at 50% 40%, rgba(120,30,80,0.85), transparent 70%),
+      linear-gradient(180deg, #16060c 0%, #2a0c1a 55%, #0a0308 100%);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  #bedScene.show { display: flex; animation: fadeIn 1.4s ease; }
+  @keyframes fadeIn {
+    0% { opacity: 0; filter: blur(14px); }
+    100% { opacity: 1; filter: blur(0); }
+  }
+
+  .bed {
+    position: relative;
+    width: 260px;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bed::before {
+    content: '';
+    position: absolute;
+    bottom: 10px; left: 50%;
+    transform: translateX(-50%);
+    width: 300px; height: 90px;
+    border-radius: 40px;
+    background:
+      linear-gradient(180deg, rgba(255,180,220,0.25), transparent 50%),
+      linear-gradient(180deg, #3a1428, #1a0812);
+    box-shadow:
+      0 20px 50px rgba(0,0,0,0.7),
+      inset 0 4px 10px rgba(255,180,220,0.2);
+    z-index: 1;
+  }
+  .pillow {
+    position: absolute;
+    top: 42px; left: 50%;
+    transform: translateX(-50%);
+    width: 150px; height: 56px;
+    border-radius: 28px;
+    background: linear-gradient(180deg, #ffd8e8, #d88ab0);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5), inset 0 -6px 12px rgba(120,40,80,0.35);
+    z-index: 2;
+  }
+  .bed-girl {
+    position: relative;
+    z-index: 3;
+    width: 240px;
+    margin-top: 90px;
+    filter: drop-shadow(0 12px 30px rgba(255,80,140,0.45));
+    animation: breathe 4s ease-in-out infinite alternate;
+  }
+  @keyframes breathe {
+    0% { transform: translateY(0) scale(1); }
+    100% { transform: translateY(-3px) scale(1.01); }
+  }
+
+  .ending-text {
+    position: absolute;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%);
+    color: #ffb8d0;
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-shadow: 0 0 16px rgba(255,90,140,0.8);
+    z-index: 10;
+    text-align: center;
+    padding: 0 20px;
+  }
+  .ending-btn {
+    margin-top: 12px;
+    padding: 12px 30px;
+    border-radius: 28px;
+    border: 1px solid rgba(255,160,190,0.75);
+    background: linear-gradient(180deg, #4a1a2c, #220c16);
+    color: #ffa0b8;
+    font-size: 14px; font-weight: 800; letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 0 24px rgba(255,90,130,0.45);
+  }
+</style>
+</head>
+<body>
+<div id="scene">
+  <div class="smoke"></div>
+  <canvas id="dust"></canvas>
+
+  <div class="top">
+    <div class="bars">
+      <div class="bar-wrap">
+        <div class="bar-label"><span>ТЫ</span><span><b id="youVal">0</b>/100</span></div>
+        <div class="bar"><div class="bar-fill you" id="youBar"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>ОНА</span><span><b id="herVal">0</b>/100</span></div>
+        <div class="bar"><div class="bar-fill her" id="herBar"></div></div>
+      </div>
+    </div>
+    <div class="round-info">Раунд <b id="roundNum">1</b> · Оверкилл: <b id="overkillCount">0</b></div>
+  </div>
+
+  <div class="stage">
+    <div class="halo"></div>
+    <div class="girl-wrap" id="girl">
+      <svg viewBox="0 0 300 430" width="210" height="301">
+        <defs>
+          <linearGradient id="hairBase" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffc0ea"/>
+            <stop offset="28%" stop-color="#ff6ac8"/>
+            <stop offset="62%" stop-color="#c82a90"/>
+            <stop offset="100%" stop-color="#5e0c40"/>
+          </linearGradient>
+          <linearGradient id="hairShine" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="rgba(255,240,252,0.9)"/>
+            <stop offset="100%" stop-color="rgba(255,240,252,0)"/>
+          </linearGradient>
+          <linearGradient id="skinFace" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff2ee"/>
+            <stop offset="55%" stop-color="#f2d2ce"/>
+            <stop offset="100%" stop-color="#cfa09c"/>
+          </linearGradient>
+          <linearGradient id="skinNeck" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e2b8b2"/>
+            <stop offset="100%" stop-color="#b88a84"/>
+          </linearGradient>
+          <linearGradient id="dressGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#241a26"/>
+            <stop offset="45%" stop-color="#0e0a12"/>
+            <stop offset="100%" stop-color="#050308"/>
+          </linearGradient>
+          <radialGradient id="iris" cx="50%" cy="38%" r="65%">
+            <stop offset="0%" stop-color="#ffe0f0"/>
+            <stop offset="28%" stop-color="#ff5aa0"/>
+            <stop offset="70%" stop-color="#9a0a4a"/>
+            <stop offset="100%" stop-color="#3a0018"/>
+          </radialGradient>
+          <linearGradient id="hornGrad" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#040404"/>
+            <stop offset="55%" stop-color="#202020"/>
+            <stop offset="100%" stop-color="#5a5a5a"/>
+          </linearGradient>
+          <radialGradient id="rimLight" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="rgba(255,80,120,0.55)"/>
+            <stop offset="100%" stop-color="rgba(255,80,120,0)"/>
+          </radialGradient>
+          <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="4"/>
+            <feOffset dy="4"/>
+            <feComponentTransfer><feFuncA type="linear" slope="0.4"/></feComponentTransfer>
+            <feMerge>
+              <feMergeNode/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <filter id="blur4"><feGaussianBlur stdDeviation="4"/></filter>
+          <filter id="blur2"><feGaussianBlur stdDeviation="2"/></filter>
+          <filter id="glowRed" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3.5" result="b"/>
+            <feMerge>
+              <feMergeNode in="b"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+
+        <ellipse cx="150" cy="215" rx="140" ry="170" fill="url(#rimLight)" opacity="0.65"/>
+
+        <path d="M150 16
+                 C72 18 36 88 38 188
+                 C40 264 50 342 76 394
+                 C90 370 96 342 100 312
+                 C102 348 104 376 108 400
+                 C114 366 118 336 120 306
+                 L180 306
+                 C182 336 186 366 192 400
+                 C196 376 198 348 200 312
+                 C204 342 210 370 224 394
+                 C250 342 260 264 262 188
+                 C264 88 228 18 150 16 Z"
+              fill="url(#hairBase)"/>
+        <path d="M76 58 C52 104 46 172 50 250 C58 182 68 116 94 76 Z"
+              fill="url(#hairShine)" filter="url(#blur4)" opacity="0.85"/>
+        <path d="M224 58 C248 104 254 172 250 250 C242 182 232 116 206 76 Z"
+              fill="url(#hairShine)" filter="url(#blur4)" opacity="0.65"/>
+        <path d="M150 20 C126 20 106 28 90 42 C112 32 132 30 150 30 C168 30 188 32 210 42 C194 28 174 20 150 20 Z"
+              fill="rgba(255,240,252,0.6)" filter="url(#blur2)"/>
+
+        <path d="M104 72 C90 48 84 26 90 6 C102 24 114 46 122 64 Z"
+              fill="url(#hornGrad)" filter="url(#glowRed)"/>
+        <path d="M196 72 C210 48 216 26 210 6 C198 24 186 46 178 64 Z"
+              fill="url(#hornGrad)" filter="url(#glowRed)"/>
+        <path d="M100 56 C96 42 94 28 96 14" stroke="rgba(190,190,190,0.6)" stroke-width="2.2" fill="none"/>
+        <path d="M200 56 C204 42 206 28 204 14" stroke="rgba(190,190,190,0.6)" stroke-width="2.2" fill="none"/>
+
+        <path d="M132 196 C132 208 134 218 136 226 L164 226 C166 218 168 208 168 196 Z"
+              fill="url(#skinNeck)"/>
+        <path d="M136 204 Q150 216 164 204 Q150 210 136 204 Z"
+              fill="rgba(80,30,30,0.35)"/>
+
+        <path d="M64 266
+                 C64 234 92 216 118 214
+                 C126 212 134 210 140 208
+                 L160 208
+                 C166 210 174 212 182 214
+                 C208 216 236 234 236 266
+                 L244 420 L56 420 Z"
+              fill="url(#skinFace)"/>
+        <path d="M118 214 C128 222 138 224 150 224 C162 224 172 222 182 214"
+              fill="none" stroke="rgba(150,90,90,0.35)" stroke-width="3"/>
+        <path d="M110 258
+                 C122 250 138 246 150 246
+                 C162 246 178 250 190 258
+                 L204 420 L96 420 Z"
+              fill="url(#dressGrad)"/>
+        <path d="M118 256 C114 230 110 214 114 204" stroke="#0a0810" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+        <path d="M182 256 C186 230 190 214 186 204" stroke="#0a0810" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+        <path d="M122 270 C118 304 116 344 118 388 C130 344 134 304 138 266 Z"
+              fill="rgba(255,90,140,0.14)" filter="url(#blur4)"/>
+
+        <path d="M100 130
+                 C100 82 200 82 200 130
+                 C200 178 182 218 150 218
+                 C118 218 100 178 100 130 Z"
+              fill="url(#skinFace)" filter="url(#softShadow)"/>
+        <ellipse cx="136" cy="112" rx="26" ry="12" fill="rgba(255,255,255,0.45)" filter="url(#blur4)"/>
+        <path d="M116 212 Q150 226 184 212 Q150 220 116 212 Z" fill="rgba(110,50,50,0.18)"/>
+
+        <path d="M98 136
+                 C92 64 208 62 202 136
+                 C196 108 180 94 158 92
+                 C154 112 138 122 122 120
+                 C114 118 106 124 98 136 Z"
+              fill="url(#hairBase)"/>
+        <path d="M106 88 C116 72 132 64 150 64 C168 64 184 72 194 88 C182 76 168 72 150 72 C132 72 118 76 106 88 Z"
+              fill="url(#hairShine)" opacity="0.8"/>
+
+        <path d="M98 132 C92 172 94 216 104 248 C100 210 102 172 106 138 Z" fill="url(#hairBase)"/>
+        <path d="M202 132 C208 172 206 216 196 248 C200 210 198 172 194 138 Z" fill="url(#hairBase)"/>
+        <path d="M102 136 C98 162 98 188 102 210" stroke="rgba(255,210,235,0.55)" stroke-width="2.2" fill="none" filter="url(#blur2)"/>
+
+        <g>
+          <path d="M117 150 C123 138 138 137 145 146 C142 158 126 161 117 150 Z" fill="#12060c"/>
+          <ellipse cx="131.5" cy="149.5" rx="8.8" ry="9.8" fill="url(#iris)" filter="url(#glowRed)"/>
+          <ellipse cx="131.5" cy="151" rx="3.7" ry="4.6" fill="#0a0208"/>
+          <circle cx="128" cy="145" r="2.7" fill="#fff"/>
+          <circle cx="134.5" cy="153" r="1.5" fill="rgba(255,255,255,0.95)"/>
+          <circle cx="133.5" cy="145.5" r="1.2" fill="rgba(255,255,255,0.8)"/>
+          <path d="M115 148 C123 134 140 133 146 144" stroke="#0e0408" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M115 148 L110 143" stroke="#0e0408" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M118.5 139.5 L116 133.5" stroke="#0e0408" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M123.5 136.5 L122 132" stroke="#0e0408" stroke-width="1.1" stroke-linecap="round"/>
+        </g>
+        <g>
+          <path d="M183 150 C177 138 162 137 155 146 C158 158 174 161 183 150 Z" fill="#12060c"/>
+          <ellipse cx="168.5" cy="149.5" rx="8.8" ry="9.8" fill="url(#iris)" filter="url(#glowRed)"/>
+          <ellipse cx="168.5" cy="151" rx="3.7" ry="4.6" fill="#0a0208"/>
+          <circle cx="165" cy="145" r="2.7" fill="#fff"/>
+          <circle cx="171.5" cy="153" r="1.5" fill="rgba(255,255,255,0.95)"/>
+          <circle cx="170.5" cy="145.5" r="1.2" fill="rgba(255,255,255,0.8)"/>
+          <path d="M185 148 C177 134 160 133 154 144" stroke="#0e0408" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M185 148 L190 143" stroke="#0e0408" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M181.5 139.5 L184 133.5" stroke="#0e0408" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M176.5 136.5 L178 132" stroke="#0e0408" stroke-width="1.1" stroke-linecap="round"/>
+        </g>
+
+        <path d="M114 124 Q130 116 146 124" stroke="#7a2a5a" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.9"/>
+        <path d="M186 124 Q170 116 154 124" stroke="#7a2a5a" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.9"/>
+
+        <ellipse cx="114" cy="174" rx="11" ry="5.5" fill="#ff5a7a" opacity="0.45" filter="url(#blur4)"/>
+        <ellipse cx="186" cy="174" rx="11" ry="5.5" fill="#ff5a7a" opacity="0.45" filter="url(#blur4)"/>
+
+        <path d="M149 166 Q150 170 151 166" stroke="#b07a7a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+
+        <path d="M136 184 Q150 193 164 184" stroke="#8a1a3a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M141 185 Q150 181 159 185" stroke="#c04a6a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <ellipse cx="150" cy="188" rx="6" ry="2.4" fill="rgba(255,255,255,0.45)"/>
+        <path d="M143 186 L142 192 L146 187 Z" fill="#fff"/>
+        <path d="M157 186 L158 192 L154 187 Z" fill="#fff"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="counter"></div>
+
+  <div class="shots" id="shots"></div>
+
+  <div class="cards">
+    <button class="card-btn" id="cardPeek" disabled>Подсмотреть<br>крепость</button>
+    <button class="card-btn" id="cardDilute" disabled>Разбавить<br>стопки</button>
+    <button class="card-btn" id="cardDouble" disabled>Двойная<br>порция ей</button>
+  </div>
+
+  <div class="msg" id="msg"></div>
+
+  <div class="overlay" id="overlay">
+    <h1 id="ovTitle">ПЬЯНАЯ БОГИНЯ</h1>
+    <p id="ovText">Три стопки. Одна — яд, две — безопасны. Выбирай и пей. Кто первым наберёт 100 опьянения — вырвет и проиграет. Используй карты-уловки, чтобы перепить демонессу!</p>
+    <button class="start-btn" id="startBtn">НАЧАТЬ</button>
+  </div>
+</div>
+
+<!-- Веки -->
+<div id="eyelidTop"></div>
+<div id="eyelidBottom"></div>
+
+<!-- Сцена: лежишь на полу (проигрыш) -->
+<div id="floorScene">
+  <svg viewBox="0 0 400 600" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <radialGradient id="floorGlow" cx="50%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="rgba(120,30,70,0.6)"/>
+        <stop offset="100%" stop-color="rgba(5,2,8,0)"/>
+      </radialGradient>
+      <linearGradient id="floorWood" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#2a0f1a"/>
+        <stop offset="100%" stop-color="#0a0306"/>
+      </linearGradient>
+    </defs>
+    <rect width="400" height="600" fill="#070206"/>
+    <rect y="380" width="400" height="220" fill="url(#floorWood)"/>
+    <g opacity="0.35">
+      <line x1="0" y1="420" x2="400" y2="420" stroke="#000" stroke-width="2"/>
+      <line x1="0" y1="470" x2="400" y2="470" stroke="#000" stroke-width="2"/>
+      <line x1="0" y1="520" x2="400" y2="520" stroke="#000" stroke-width="2"/>
+      <line x1="0" y1="570" x2="400" y2="570" stroke="#000" stroke-width="2"/>
+    </g>
+    <ellipse cx="200" cy="300" rx="220" ry="260" fill="url(#floorGlow)"/>
+
+    <!-- Ты лежишь на полу (вид от первого лица вверх) -->
+    <g transform="translate(200, 470)">
+      <ellipse cx="0" cy="0" rx="150" ry="40" fill="rgba(0,0,0,0.5)"/>
+    </g>
+
+    <!-- Демонесса стоит над тобой (силуэт сверху вниз) -->
+    <g transform="translate(200, 180)">
+      <ellipse cx="0" cy="40" rx="95" ry="140" fill="rgba(255,80,130,0.10)"/>
+      <!-- Ноги -->
+      <path d="M-38 130 L-30 280 L-8 280 L-10 130 Z" fill="#1a0a12"/>
+      <path d="M38 130 L30 280 L8 280 L10 130 Z" fill="#1a0a12"/>
+      <!-- Тело -->
+      <path d="M-58 20 C-70 70 -62 140 -40 150 L40 150 C62 140 70 70 58 20 C40 0 -40 0 -58 20 Z" fill="#12060c"/>
+      <!-- Руки -->
+      <path d="M-58 30 C-90 60 -100 110 -92 150 C-86 120 -76 90 -56 74 Z" fill="#12060c"/>
+      <path d="M58 30 C90 60 100 110 92 150 C86 120 76 90 56 74 Z" fill="#12060c"/>
+      <!-- Голова -->
+      <ellipse cx="0" cy="-24" rx="38" ry="42" fill="#e8c8c2"/>
+      <!-- Волосы -->
+      <path d="M-42 -24 C-46 -70 -20 -86 0 -86 C20 -86 46 -70 42 -24 C38 -54 22 -64 0 -64 C-22 -64 -38 -54 -42 -24 Z" fill="#ff6ac8"/>
+      <path d="M-44 -10 C-54 40 -58 90 -48 140 C-40 90 -38 40 -34 -6 Z" fill="#ff6ac8"/>
+      <path d="M44 -10 C54 40 58 90 48 140 C40 90 38 40 34 -6 Z" fill="#ff6ac8"/>
+      <!-- Рожки -->
+      <path d="M-28 -56 C-38 -74 -40 -88 -36 -98 C-30 -86 -22 -72 -18 -60 Z" fill="#111"/>
+      <path d="M28 -56 C38 -74 40 -88 36 -98 C30 -86 22 -72 18 -60 Z" fill="#111"/>
+      <!-- Глаза -->
+      <ellipse cx="-14" cy="-28" rx="6" ry="7" fill="#12060c"/>
+      <ellipse cx="14" cy="-28" rx="6" ry="7" fill="#12060c"/>
+      <circle cx="-12" cy="-30" r="2" fill="#ff3a6a"/>
+      <circle cx="16" cy="-30" r="2" fill="#ff3a6a"/>
+      <!-- Ухмылка -->
+      <path d="M-8 -10 Q0 -4 8 -10" stroke="#8a1a3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    </g>
+
+    <text x="200" y="570" text-anchor="middle" fill="#ffb8d0" font-size="13" letter-spacing="2">ТЫ НА ПОЛУ. ОНА НАД ТОБОЙ.</text>
+  </svg>
+  <div style="position:absolute; bottom:24px; left:50%; transform:translateX(-50%);">
+    <button class="ending-btn" id="floorBtn">ЗАНОВО</button>
+  </div>
+</div>
+
+<!-- Сцена: идёшь к двери (победа) -->
+<div id="hallScene">
+  <div class="hall-floor"></div>
+  <div class="door-light" id="doorLight"></div>
+  <div class="hall-door" id="hallDoor">
+    <div class="knob"></div>
+  </div>
+  <div class="footsteps" id="footsteps">ТЫ ИДЁШЬ...</div>
+</div>
+
+<!-- Сцена: демонесса на кровати -->
+<div id="bedScene">
+  <div class="bed">
+    <div class="pillow"></div>
+    <svg class="bed-girl" viewBox="0 0 300 430">
+      <use href="#girlSvg" xlink:href="#girlSvg"/>
+    </svg>
+  </div>
+  <div class="ending-text">ОНА ЖДЁТ ТЕБЯ.</div>
+  <div style="position:absolute; bottom:24px; left:50%; transform:translateX(-50%);">
+    <button class="ending-btn" id="bedBtn">ЗАНОВО</button>
+  </div>
+</div>
+
+<script>
+  // Клонируем SVG демонессы в сцену кровати
+  (function cloneGirlToBed() {
+    const src = document.querySelector('#girl svg');
+    if (!src) return;
+    const bedScene = document.getElementById('bedScene');
+    const wrapper = bedScene.querySelector('.bed-girl');
+    const clone = src.cloneNode(true);
+    clone.setAttribute('width', '240');
+    clone.setAttribute('height', '344');
+    wrapper.innerHTML = '';
+    wrapper.appendChild(clone);
+  })();
+
+  const dust = document.getElementById('dust');
+  const dctx = dust.getContext('2d');
+  let particles = [];
+  function resizeDust() {
+    dust.width = window.innerWidth;
+    dust.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeDust);
+  resizeDust();
+  for (let i = 0; i < 55; i++) {
+    particles.push({
+      x: Math.random() * dust.width,
+      y: Math.random() * dust.height,
+      r: Math.random() * 2 + 0.4,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: -(Math.random() * 0.45 + 0.1),
+      a: Math.random() * 0.55 + 0.1
+    });
+  }
+  function drawDust() {
+    dctx.clearRect(0, 0, dust.width, dust.height);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.y < -10) { p.y = dust.height + 10; p.x = Math.random() * dust.width; }
+      if (p.x < -10) p.x = dust.width + 10;
+      if (p.x > dust.width + 10) p.x = -10;
+      dctx.beginPath();
+      dctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      dctx.fillStyle = `rgba(255, 180, 220, ${p.a})`;
+      dctx.fill();
+    });
+    requestAnimationFrame(drawDust);
+  }
+  drawDust();
+
+  let audioCtx = null;
+  function beep(freq, dur, type = 'sine', vol = 0.08) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovText = document.getElementById('ovText');
+  const startBtn = document.getElementById('startBtn');
+  const shotsEl = document.getElementById('shots');
+  const girl = document.getElementById('girl');
+  const msg = document.getElementById('msg');
+  const scene = document.getElementById('scene');
+  const youBar = document.getElementById('youBar');
+  const herBar = document.getElementById('herBar');
+  const youVal = document.getElementById('youVal');
+  const herVal = document.getElementById('herVal');
+  const roundNumEl = document.getElementById('roundNum');
+  const overkillCountEl = document.getElementById('overkillCount');
+  const cardPeek = document.getElementById('cardPeek');
+  const cardDilute = document.getElementById('cardDilute');
+  const cardDouble = document.getElementById('cardDouble');
+  const eyelidTop = document.getElementById('eyelidTop');
+  const eyelidBottom = document.getElementById('eyelidBottom');
+  const floorScene = document.getElementById('floorScene');
+  const hallScene = document.getElementById('hallScene');
+  const bedScene = document.getElementById('bedScene');
+  const hallDoor = document.getElementById('hallDoor');
+  const doorLight = document.getElementById('doorLight');
+  const footsteps = document.getElementById('footsteps');
+
+  const MAX_DRUNK = 100;
+  const OVERKILL_BONUS = 10;
+  const SHOT_COLORS = ['#ff3a6a', '#ff8ad8', '#c04aff'];
+
+  let youDrunk = 0;
+  let herDrunk = 0;
+  let round = 1;
+  let overkills = 0;
+  let playing = false;
+  let locked = false;
+  let currentShots = [];
+  let revealed = false;
+
+  let cardPeekUsed = false;
+  let cardDiluteUsed = false;
+  let cardDoubleUsed = false;
+
+  const COMMENTS_START = ['Выбирай стопку.', 'Одна из них — яд.', 'Не бойся... или бойся.'];
+  const COMMENTS_SAFE = ['Хм... повезло.', 'Ещё?', 'Ты смелее, чем кажешься.', 'Продолжай...', 'Не расслабляйся.'];
+
+  function shotSVG(i, color, strength, showStrength) {
+    const label = showStrength
+      ? `<text x="50" y="86" text-anchor="middle" fill="${color}" font-size="17" font-weight="900" style="filter: drop-shadow(0 0 6px ${color});">${strength}</text>`
+      : `<text x="50" y="86" text-anchor="middle" fill="${color}" font-size="15" font-weight="800" opacity="0.9">?</text>`;
+    return `
+      <svg viewBox="0 0 100 140">
+        <defs>
+          <linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.72)"/>
+            <stop offset="45%" stop-color="rgba(255,255,255,0.22)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0.06)"/>
+          </linearGradient>
+          <linearGradient id="l${i}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${color}"/>
+            <stop offset="100%" stop-color="#2a0010"/>
+          </linearGradient>
+          <radialGradient id="glow${i}" cx="50%" cy="70%" r="50%">
+            <stop offset="0%" stop-color="${color}" stop-opacity="0.55"/>
+            <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="50" cy="118" rx="30" ry="8" fill="url(#glow${i})"/>
+        <path d="M26 12 L74 12 L68 34 L66 112 C66 124 57 132 50 132 C43 132 34 124 34 112 L32 34 Z"
+              fill="url(#g${i})" stroke="rgba(255,225,235,0.9)" stroke-width="2.2"/>
+        <path d="M32 64 L68 64 L65 112 C65 122 57 129 50 129 C43 129 35 122 35 112 Z"
+              fill="url(#l${i})" opacity="0.92"/>
+        <ellipse cx="50" cy="64" rx="17" ry="3.4" fill="rgba(255,255,255,0.4)"/>
+        <rect x="37" y="76" width="26" height="28" rx="5" fill="rgba(18,6,12,0.78)" stroke="rgba(255,160,190,0.65)" stroke-width="1.3"/>
+        ${label}
+        <path d="M34 24 L36 102" stroke="rgba(255,255,255,0.55)" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M66 20 L65 50" stroke="rgba(255,255,255,0.3)" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    `;
+  }
+
+  function renderShots() {
+    shotsEl.innerHTML = '';
+    currentShots = [];
+    for (let i = 0; i < 3; i++) {
+      const strength = Math.floor(Math.random() * 10) + 1;
+      const color = SHOT_COLORS[i % SHOT_COLORS.length];
+      currentShots.push({ strength, color });
+    }
+    currentShots.forEach((s, i) => {
+      const el = document.createElement('div');
+      el.className = 'shot';
+      el.dataset.index = i;
+      el.innerHTML = shotSVG(i, s.color, s.strength, revealed) + `<div class="shot-label">№${i+1}</div>`;
+      el.addEventListener('click', () => chooseShot(i, el));
+      shotsEl.appendChild(el);
+    });
+  }
+
+  function showMsg(text, color, dur = 800) {
+    msg.textContent = text;
+    msg.style.color = color || '#fff';
+    msg.classList.add('show');
+    setTimeout(() => msg.classList.remove('show'), dur);
+  }
+
+  function updateBars() {
+    youBar.style.width = Math.min(100, youDrunk) + '%';
+    herBar.style.width = Math.min(100, herDrunk) + '%';
+    youVal.textContent = Math.floor(youDrunk);
+    herVal.textContent = Math.floor(herDrunk);
+  }
+
+  function updateCards() {
+    cardPeek.disabled = !playing || locked || cardPeekUsed;
+    cardDilute.disabled = !playing || locked || cardDiluteUsed;
+    cardDouble.disabled = !playing || locked || cardDoubleUsed;
+  }
+
+  function playerDrinksFromShot(el, cb) {
+    const rect = el.getBoundingClientRect();
+    const clone = el.cloneNode(true);
+    clone.classList.add('drink-clone');
+    clone.style.left = rect.left + 'px';
+    clone.style.top = rect.top + 'px';
+    clone.style.width = rect.width + 'px';
+    clone.style.height = rect.height + 'px';
+    clone.style.transform = 'translate(0,0) rotate(0) scale(1)';
+    document.body.appendChild(clone);
+
+    const sceneRect = scene.getBoundingClientRect();
+    const targetLeft = sceneRect.left + sceneRect.width / 2;
+    const targetTop = sceneRect.top + sceneRect.height * 0.42;
+    const dx = targetLeft - (rect.left + rect.width / 2);
+    const dy = targetTop - (rect.top + rect.height / 2);
+
+    requestAnimationFrame(() => {
+      clone.style.transform = `translate(${dx}px, ${dy}px) rotate(-32deg) scale(1.4)`;
+    });
+
+    setTimeout(() => {
+      clone.style.transform = `translate(${dx}px, ${dy - 12}px) rotate(-58deg) scale(1.4)`;
+      beep(380, 0.12, 'sine', 0.05);
+    }, 620);
+
+    setTimeout(() => {
+      clone.style.opacity = '0';
+      setTimeout(() => {
+        clone.remove();
+        cb();
+      }, 320);
+    }, 1150);
+  }
+
+  // ===== КОНЦОВКА: ПРОИГРЫШ =====
+  function showLoseEnding() {
+    playing = false;
+    locked = true;
+    updateCards();
+    // Резко закрываем глаза
+    eyelidTop.classList.add('closed');
+    eyelidBottom.classList.add('closed');
+    beep(90, 0.4, 'sawtooth', 0.12);
+
+    setTimeout(() => {
+      // Открываем глаза — сцена "на полу"
+      floorScene.classList.add('show');
+      eyelidTop.classList.remove('closed');
+      eyelidBottom.classList.remove('closed');
+      beep(160, 0.5, 'sine', 0.08);
+    }, 900);
+  }
+
+  // ===== КОНЦОВКА: ПОБЕДА =====
+  function showWinEnding() {
+    playing = false;
+    locked = true;
+    updateCards();
+    // Резко темнеет
+    eyelidTop.classList.add('closed');
+    eyelidBottom.classList.add('closed');
+    beep(120, 0.4, 'sawtooth', 0.1);
+
+    setTimeout(() => {
+      // Сцена: идёшь к двери
+      hallScene.classList.add('show');
+      eyelidTop.classList.remove('closed');
+      eyelidBottom.classList.remove('closed');
+
+      // Звук шагов
+      let step = 0;
+      const stepInterval = setInterval(() => {
+        beep(140 + step * 20, 0.08, 'square', 0.04);
+        step++;
+        if (step > 6) clearInterval(stepInterval);
+      }, 320);
+
+      // Через 2.2 секунды открывается дверь
+      setTimeout(() => {
+        hallDoor.classList.add('open');
+        doorLight.classList.add('on');
+        beep(420, 0.4, 'sine', 0.08);
+      }, 2200);
+
+      // Через 3.6 секунды показываем демонессу на кровати
+      setTimeout(() => {
+        hallScene.classList.remove('show');
+        bedScene.classList.add('show');
+        beep(660, 0.6, 'triangle', 0.08);
+      }, 3600);
+    }, 900);
+  }
+
+  // Кнопки "Заново" в концовках
+  document.getElementById('floorBtn').addEventListener('click', () => {
+    floorScene.classList.remove('show');
+    resetToStart();
+  });
+  document.getElementById('bedBtn').addEventListener('click', () => {
+    bedScene.classList.remove('show');
+    resetToStart();
+  });
+
+  function resetToStart() {
+    playing = false;
+    locked = false;
+    youDrunk = 0;
+    herDrunk = 0;
+    round = 1;
+    overkills = 0;
+    updateBars();
+    roundNumEl.textContent = round;
+    overkillCountEl.textContent = overkills;
+    girl.classList.remove('tilt', 'win');
+    hallDoor.classList.remove('open');
+    doorLight.classList.remove('on');
+    overlay.classList.remove('hidden');
+    ovTitle.textContent = 'ПЬЯНАЯ БОГИНЯ';
+    ovTitle.style.color = '#ff8aa0';
+    ovText.textContent = 'Три стопки. Одна — яд, две — безопасны. Выбирай и пей. Кто первым наберёт 100 опьянения — вырвет и проиграет. Используй карты-уловки, чтобы перепить демонессу!';
+    startBtn.textContent = 'НАЧАТЬ';
+  }
+
+  function chooseShot(index, el) {
+    if (!playing || locked) return;
+    locked = true;
+    updateCards();
+
+    const shot = currentShots[index];
+    const isSafe = shot.strength <= 7;
+    el.classList.add('chosen');
+    el.style.opacity = '0';
+
+    playerDrinksFromShot(el, () => {
+      youDrunk += shot.strength;
+      el.style.opacity = '1';
+      el.classList.add(isSafe ? 'safe' : 'dead');
+      updateBars();
+
+      if (youDrunk >= MAX_DRUNK) {
+        scene.classList.remove('shake');
+        void scene.offsetWidth;
+        scene.classList.add('shake');
+        showMsg('ТЫ ВЫРВАТЬ!', '#ff4a4a', 1200);
+        beep(120, 0.5, 'sawtooth', 0.12);
+        setTimeout(showLoseEnding, 1200);
+        return;
+      }
+
+      showMsg(isSafe ? 'СМЕЛЬЧАК!' : 'КРЕПКАЯ!', isSafe ? '#7dffb0' : '#ffb08a', 900);
+      beep(isSafe ? 660 : 380, 0.12, 'sine', 0.08);
+
+      setTimeout(herTurn, 720);
+    });
+  }
+
+  function herTurn() {
+    if (!playing) return;
+    const index = Math.floor(Math.random() * 3);
+    const shot = currentShots[index];
+    const el = shotsEl.children[index];
+    if (el) {
+      el.classList.add('chosen');
+      setTimeout(() => {
+        el.classList.add('dead');
+        el.style.opacity = '0.4';
+      }, 420);
+    }
+
+    setTimeout(() => {
+      herDrunk += shot.strength;
+      updateBars();
+
+      if (herDrunk >= MAX_DRUNK) {
+        const over = herDrunk - MAX_DRUNK;
+        if (over >= OVERKILL_BONUS) {
+          overkills++;
+          overkillCountEl.textContent = overkills;
+          showMsg('ОВЕРКИЛЛ!', '#ffd27a', 1400);
+          beep(880, 0.3, 'triangle', 0.1);
+        } else {
+          showMsg('ОНА ВЫРВАЛА!', '#7dffb0', 1200);
+          beep(660, 0.3, 'triangle', 0.1);
+        }
+        girl.classList.add('tilt');
+        setTimeout(showWinEnding, 1300);
+        return;
+      }
+
+      round++;
+      roundNumEl.textContent = round;
+      revealed = false;
+      cardPeekUsed = false;
+      cardDiluteUsed = false;
+      cardDoubleUsed = false;
+      renderShots();
+      locked = false;
+      updateCards();
+      showMsg(COMMENTS_SAFE[Math.floor(Math.random()*COMMENTS_SAFE.length)], '#ffb08a');
+    }, 920);
+  }
+
+  cardPeek.addEventListener('click', () => {
+    if (!playing || locked || cardPeekUsed) return;
+    cardPeekUsed = true;
+    revealed = true;
+    const shots = shotsEl.children;
+    for (let i = 0; i < shots.length; i++) {
+      const s = currentShots[i];
+      shots[i].innerHTML = shotSVG(i, s.color, s.strength, true) + `<div class="shot-label">№${i+1}</div>`;
+    }
+    updateCards();
+    beep(520, 0.1, 'sine', 0.06);
+    showMsg('ВИДИШЬ КРЕПОСТЬ', '#ffd27a', 900);
+  });
+
+  cardDilute.addEventListener('click', () => {
+    if (!playing || locked || cardDiluteUsed) return;
+    cardDiluteUsed = true;
+    currentShots.forEach(s => {
+      s.strength = Math.max(1, s.strength - 3);
+    });
+    const shots = shotsEl.children;
+    for (let i = 0; i < shots.length; i++) {
+      const s = currentShots[i];
+      shots[i].innerHTML = shotSVG(i, s.color, s.strength, revealed) + `<div class="shot-label">№${i+1}</div>`;
+    }
+    updateCards();
+    beep(440, 0.1, 'sine', 0.06);
+    showMsg('РАЗБАВЛЕНО', '#7dffb0', 900);
+  });
+
+  cardDouble.addEventListener('click', () => {
+    if (!playing || locked || cardDoubleUsed) return;
+    cardDoubleUsed = true;
+    herDrunk += 5;
+    updateBars();
+    showMsg('ДВОЙНАЯ ПОРЦИЯ!', '#ff8ad8', 900);
+    beep(720, 0.12, 'sine', 0.07);
+    updateCards();
+  });
+
+  function startGame() {
+    youDrunk = 0;
+    herDrunk = 0;
+    round = 1;
+    overkills = 0;
+    playing = true;
+    locked = false;
+    revealed = false;
+    cardPeekUsed = false;
+    cardDiluteUsed = false;
+    cardDoubleUsed = false;
+    updateBars();
+    roundNumEl.textContent = round;
+    overkillCountEl.textContent = overkills;
+    girl.classList.remove('tilt', 'win');
+    overlay.classList.add('hidden');
+    renderShots();
+    updateCards();
+    showMsg(COMMENTS_START[Math.floor(Math.random()*COMMENTS_START.length)], '#ffb08a');
+    beep(440, 0.12, 'sine', 0.06);
+  }
+
+  startBtn.addEventListener('click', startGame);
+
+  renderShots();
+  updateBars();
+  updateCards();
+</script>
+</body>
+</html>
